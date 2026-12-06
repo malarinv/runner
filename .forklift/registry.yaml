@@ -4,9 +4,30 @@
 generatedAt: "2026-12-06T00:00:00Z"
 
 # git rev-list --count upstream/main..origin/main
-expected_fork_commit_count: 0
+expected_fork_commit_count: 1
 
-features: []
+features:
+  - name: "Fork harness (forklift)"
+    description: "Forklift registry, installed agent skills and AGENT.md that track what this fork owns across rebases."
+    owned_paths:
+      - ".forklift/"
+      - ".agents/"
+      - "AGENT.md"
+    coverage_exempt: "Harness-generated maintenance files, not product behaviour."
+    liveness_exempt: "Installed agent skills and registry; read by forklift at sync time."
+    status: active
+  - name: "Instance aliases for same-instance action matching"
+    description: "runner.instance_aliases lets the runner reach Forgejo on one URL while workflows reference another (e.g. an internal service address vs the public host); action URLs matching any alias get the job token and the insecure skip-TLS treatment."
+    owned_paths:
+      - "act/runner/step_action_remote.go"
+      - "act/runner/step_action_remote_test.go"
+      - "act/runner/runner.go"
+      - "internal/app/run/runner.go"
+      - "internal/pkg/config/config.go"
+      - ".github/workflows/build-runner.yaml"
+    protecting_tests:
+      - "act/runner/step_action_remote_test.go"
+    status: active
 divergences: []
 removals: []
 owned_symbols: []
