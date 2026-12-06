@@ -1,0 +1,47 @@
+# forklift registry for malarinv/runner, a fork of code.forgejo.org/forgejo/runner.
+# Regenerate after edits:
+#   bun /var/home/user/Work/whiteblossom/forklift/bin/forklift render --registry .forklift/registry.yaml
+generatedAt: "2026-12-06T00:00:00Z"
+
+# git rev-list --count upstream/main..origin/main
+expected_fork_commit_count: 0
+
+features: []
+divergences: []
+removals: []
+owned_symbols: []
+
+harness:
+  version: 1
+
+  fork:
+    name: "runner"
+    short: "runner"
+    remote: "origin"
+    branch: "main"
+
+  upstream:
+    name: "runner"
+    short: "fju"
+    remote: "upstream"
+    branch: "main"
+
+  project:
+    languages: ["go"]
+    source_roots: ["act", "internal"]
+    test_globs: ["act/**/*_test.go", "internal/**/*_test.go"]
+    typecheck_command: "go build ./..."
+    test_command: "go test ./..."
+    lint_command: "gofmt -l . && go vet ./..."
+    conflict_marker_globs: ["**/*.go", "**/*.yaml", "**/*.yml", "**/*.md", "Dockerfile"]
+    package_aliases:
+      "code.forgejo.org/forgejo/runner/v13": "."
+
+  checks:
+    behavioral_source_regex: "^(act|internal)/.*\\.go$"
+    excludes: [".forklift/", ".github/", ".agents/"]
+    footprint_baseline: ".forklift/footprint-baseline.json"
+    native_sentinel: null
+
+  sync_command: "git fetch upstream && git rebase upstream/main"
+  fork_doc: ".forklift/README.md"
