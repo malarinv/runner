@@ -4,7 +4,7 @@
 generatedAt: "2026-12-06T00:00:00Z"
 
 # git rev-list --count upstream/main..origin/main
-expected_fork_commit_count: 1
+expected_fork_commit_count: 4
 
 features:
   - name: "Fork harness (forklift)"
