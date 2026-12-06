@@ -372,6 +372,7 @@ func (r *Runner) run(ctx context.Context, task *runnerv1.Task, reporter *report.
 		ContainerDaemonSocket:      r.cfg.Container.DockerHost,
 		Privileged:                 r.cfg.Container.Privileged,
 		DefaultActionInstance:      defaultActionURL,
+		InstanceAliases:            r.cfg.Runner.InstanceAliases,
 		PlatformPicker:             r.labels.PickPlatform,
 		DockerImagePlatformPicker:  r.labels.PickDockerImagePlatform,
 		Vars:                       task.Vars,

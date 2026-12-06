@@ -40,6 +40,7 @@ type Runner struct {
 	FetchTimeout    time.Duration     // FetchTimeout specifies the timeout duration for fetching resources.
 	ReportInterval  time.Duration     // ReportInterval specifies the interval duration for reporting status and logs of a running job.
 	DefaultLabels   []string          // Default labels for a runner, if not configured at server connection.
+	InstanceAliases []string          // Additional instance URLs treated as the same instance when matching action URLs.
 	ReportRetry     Retry             // At the end of a job, configures retrying sending logs to remote.
 }
 
@@ -209,6 +210,7 @@ type serializedRunnerSettings struct {
 	FetchInterval   time.Duration                 `yaml:"fetch_interval"`   // FetchInterval specifies the interval duration for fetching resources.  Operates as a default for all connections, if not provided by a specific connection.
 	ReportInterval  time.Duration                 `yaml:"report_interval"`  // ReportInterval specifies the interval duration for reporting status and logs of a running job.
 	Labels          labelList                     `yaml:"labels"`           // Labels specify the labels of the runner. Labels are declared on each startup.
+	InstanceAliases []string                      `yaml:"instance_aliases"` // InstanceAliases lists extra instance URLs that count as this runner's instance when matching action references.
 	ReportRetry     serializedReportRetrySettings `yaml:"report_retry"`     // ReportRetry defines whether sending logs to the remote should be retried after a job has completed.
 }
 
@@ -272,6 +274,9 @@ func (s *serializedRunnerSettings) applyTo(config *Config) error {
 			config.Runner.DefaultLabels = make([]string, 0, len(s.Labels))
 		}
 		config.Runner.DefaultLabels = append(config.Runner.DefaultLabels, s.Labels...)
+	}
+	if len(s.InstanceAliases) != 0 {
+		config.Runner.InstanceAliases = append(config.Runner.InstanceAliases, s.InstanceAliases...)
 	}
 	if err := s.ReportRetry.applyTo(config); err != nil {
 		return fmt.Errorf("invalid `report_retry`: %w", err)
