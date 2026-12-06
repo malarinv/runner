@@ -84,6 +84,8 @@ These are runner-owned files. Conflicts here prefer ours unless upstream's chang
 
 | Feature | Owned files |
 |---------|------------|
+| Fork harness (forklift) | `.forklift/`, `.agents/`, `AGENT.md` |
+| Instance aliases for same-instance action matching | `act/runner/step_action_remote.go`, `act/runner/step_action_remote_test.go`, `act/runner/runner.go`, `internal/app/run/runner.go`, `internal/pkg/config/config.go`, `.github/workflows/build-runner.yaml` |
 
 > **Note:** The § Owned Symbols table below is generally more current than this § Feature Stack, because new shared-file symbols are registered immediately while high-level feature rows may lag. After any feature merge, audit both tables.
 
