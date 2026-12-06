@@ -80,7 +80,7 @@ func (sar *stepActionRemote) prepareActionExecutor() common.Executor {
 			common.Logger(ctx).Debugf("Authentication with token supported: %v", tokenSupported)
 
 			// If we're pulling the action from the instance itself, set the auth token
-			if tokenSupported && actionHostedOnSameInstanceAsWorkflow(sar.remoteAction.URL, sar.RunContext.Config.GitHubInstance, sar.RunContext.Config.DefaultActionInstance) {
+			if tokenSupported && actionHostedOnSameInstanceAsWorkflow(sar.remoteAction.URL, sar.RunContext.Config.GitHubInstance, sar.RunContext.Config.DefaultActionInstance, sar.RunContext.Config.InstanceAliases) {
 				token = github.Token
 			} else {
 				common.Logger(ctx).Debugf("Authentication with token disabled for action URL %q, origin URL %q, and default URL %q",
@@ -274,13 +274,9 @@ func (sar *stepActionRemote) cloneSkipTLS() bool {
 		// Return false if the Gitea instance is not an insecure instance
 		return false
 	}
-	if sar.remoteAction.URL == "" {
-		// Empty URL means the default action instance should be used
-		// Return true if the URL of the Gitea instance is the same as the URL of the default action instance
-		return sar.RunContext.Config.DefaultActionInstance == sar.RunContext.Config.GitHubInstance
-	}
-	// Return true if the URL of the remote action is the same as the URL of the Gitea instance
-	return sar.remoteAction.URL == sar.RunContext.Config.GitHubInstance
+	// Return true if the action (or the default action instance, for an empty
+	// URL) is the same instance as the runner's, aliases included
+	return actionHostedOnSameInstanceAsWorkflow(sar.remoteAction.URL, sar.RunContext.Config.GitHubInstance, sar.RunContext.Config.DefaultActionInstance, sar.RunContext.Config.InstanceAliases)
 }
 
 type remoteAction struct {
@@ -373,32 +369,38 @@ func tokenAuthSupported(serverVersion string) (bool, error) {
 
 // actionHostedOnSameInstanceAsWorkflow tests whether an action is hosted on the same instance as the workflow that is
 // being run. Returns `true` if both URLs match (including scheme, ports, and paths), `false` otherwise.
-func actionHostedOnSameInstanceAsWorkflow(actionURL, originInstance, defaultActionsInstance string) bool {
-	// Remove trailing slashes if present. It preserves the meaning of the URLs while removing a source of configuration
-	// problems.
-	actionURL = strings.TrimSuffix(actionURL, "/")
-	originInstance = strings.TrimSuffix(originInstance, "/")
-	defaultActionsInstance = strings.TrimSuffix(defaultActionsInstance, "/")
-
-	isHostname := func(s string) bool {
-		return !strings.HasPrefix(s, "http://") && !strings.HasPrefix(s, "https://")
-	}
-
+func actionHostedOnSameInstanceAsWorkflow(actionURL, originInstance, defaultActionsInstance string, instanceAliases []string) bool {
 	// Handle an action reference with an empty URL like `uses: actions/checkout`.
 	if actionURL == "" {
-		if isHostname(originInstance) || isHostname(defaultActionsInstance) {
-			originInstance = schemePattern.ReplaceAllString(originInstance, "")
-			defaultActionsInstance = schemePattern.ReplaceAllString(defaultActionsInstance, "")
-		}
-		return originInstance == defaultActionsInstance
+		return sameInstance(defaultActionsInstance, originInstance, instanceAliases)
 	}
 
 	// Test if an action loaded from an arbitrary URL (like `uses: https://forge.example.com/actions/checkout`) comes
 	// from the same instance as the workflow that is being run. Because Forgejo can be hosted on paths or use
 	// arbitrary ports, looking at the hostname is not sufficient. Both URLs have to be equal.
-	if isHostname(originInstance) || isHostname(actionURL) {
-		originInstance = schemePattern.ReplaceAllString(originInstance, "")
-		actionURL = schemePattern.ReplaceAllString(actionURL, "")
+	return sameInstance(actionURL, originInstance, instanceAliases)
+}
+
+// sameInstance reports whether candidate names the same instance as origin,
+// either directly or through one of the configured aliases. The runner's
+// connection URL (origin) is the transport it was registered against; an
+// alias lets the canonical web URL still match when those differ.
+func sameInstance(candidate, origin string, aliases []string) bool {
+	candidate = normalizeInstance(candidate)
+	if candidate == normalizeInstance(origin) {
+		return true
 	}
-	return originInstance == actionURL
+	for _, alias := range aliases {
+		if candidate == normalizeInstance(alias) {
+			return true
+		}
+	}
+	return false
+}
+
+// normalizeInstance removes the scheme and a trailing slash, preserving host,
+// port and path, so a bare hostname and a full URL compare equal.
+func normalizeInstance(instance string) string {
+	instance = strings.TrimSuffix(instance, "/")
+	return schemePattern.ReplaceAllString(instance, "")
 }
